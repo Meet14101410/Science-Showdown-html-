@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Science Showdown</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#60a5fa;--muted:#94a3b8}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,var(--bg),#071026);color:#eef2ff;display:flex;min-height:100vh;align-items:center;justify-content:center}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));padding:20px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6);width:360px}
+    h1{margin:0 0 8px;font-size:20px}
+    p.muted{color:var(--muted);margin:0 0 12px;font-size:13px}
+    .stats{display:flex;gap:12px;margin-bottom:12px}
+    .stat{background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;flex:1;text-align:center}
+    .question{min-height:64px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.02);display:flex;align-items:center}
+    .answers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.answer{padding:10px;border-radius:8px;border:0;background:#0b2540;color:#e6f0ff;cursor:pointer}
+    button.answer:active{transform:translateY(1px)}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    button#start{flex:1;padding:10px;border-radius:8px;border:0;background:var(--accent);color:#04203a;font-weight:600}
+    small{display:block;text-align:center;margin-top:8px;color:var(--muted)}
+    .correct{outline:3px solid rgba(34,197,94,0.18)}
+    .wrong{outline:3px solid rgba(239,68,68,0.12)}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Science Showdown</h1>
+    <p class="muted">Fast chemistry quiz — answer quickly, score higher!</p>
+
+    <div class="stats">
+      <div class="stat">Score<br><strong id="score">0</strong></div>
+      <div class="stat">Time<br><strong id="time">30</strong>s</div>
+    </div>
+
+    <div class="question" id="question">Press <strong>Start</strong> to begin</div>
+
+    <div class="answers" id="answers">
+      <button class="answer" data-id="0">A</button>
+      <button class="answer" data-id="1">B</button>
+      <button class="answer" data-id="2">C</button>
+      <button class="answer" data-id="3">D</button>
+    </div>
+
+    <div class="controls">
+      <button id="start">Start</button>
+      <button id="skip">Skip</button>
+    </div>
+    <small id="hint">3 lives. +10 points correct, -1s wrong.</small>
+  </main>
+
+  <script>
+    const questions = [
+      {q: 'Which element has atomic number 1?', a: ['Helium','Oxygen','Hydrogen','Carbon'], correct:2},
+      {q: 'pH < 7 indicates?', a: ['Neutral','Basic','Acidic','Alkaline'], correct:2},
+      {q: 'NaCl is common name for?', a: ['Sugar','Salt','Baking soda','Vinegar'], correct:1},
+      {q: 'What is Avogadro\'s number approx.?', a: ['6.02×10^23','3.00×10^8','9.81','1.60×10^-19'], correct:0},
+      {q: 'Bond between metal and non-metal is?', a: ['Ionic','Covalent','Hydrogen','Metallic'], correct:0}
+    ];
+
+    let score = 0, timeLeft = 30, timer=null, lives=3, current=null;
+    const el = id=>document.getElementById(id);
+    const startBtn = el('start'), skipBtn = el('skip');
+    const qEl = el('question'), aEls = [...document.querySelectorAll('.answer')];
+
+    function pickQuestion(){ return questions[Math.floor(Math.random()*questions.length)]; }
+    function render(q){ qEl.textContent = q.q; aEls.forEach((btn,i)=>btn.textContent = q.a[i]); current=q; }
+
+    function start(){ score=0; timeLeft=30; lives=3; el('score').textContent=score; el('time').textContent=timeLeft; render(pickQuestion());
+      if(timer) clearInterval(timer);
+      timer = setInterval(()=>{ timeLeft--; el('time').textContent=timeLeft; if(timeLeft<=0) end(); },1000);
+    }
+
+    function end(){ clearInterval(timer); qEl.textContent = `Game over — Score: ${score}`; aEls.forEach(b=>b.disabled=true); }
+
+    aEls.forEach(btn=>btn.addEventListener('click', e=>{
+      if(!current) return; const idx = +btn.dataset.id;
+      if(idx===current.correct){ score+=10; btn.classList.add('correct'); setTimeout(()=>btn.classList.remove('correct'),250); }
+      else{ timeLeft = Math.max(0,timeLeft-1); lives--; btn.classList.add('wrong'); setTimeout(()=>btn.classList.remove('wrong'),250); if(lives<=0){ end(); return; } }
+      el('score').textContent=score; render(pickQuestion());
+    }));
+
+    startBtn.addEventListener('click', ()=>{ aEls.forEach(b=>b.disabled=false); start(); });
+    skipBtn.addEventListener('click', ()=>{ timeLeft = Math.max(0,timeLeft-2); render(pickQuestion()); });
+  </script>
+</body>
+</html>
